@@ -37,6 +37,10 @@ public class CouponService {
     public CreateCouponResponse createCoupon(CreateCouponRequest request) {
         String normalizedCode = CouponMapper.normalizeCode(request.code());
 
+        /*
+         * Pre-check added intentionally for fast-fail validation and cleaner business flow.
+         * Database constraint remains the final consistency guarantee for concurrent requests.
+         */
         if (couponRepository.existsByCode(normalizedCode)) {
             log.warn("Coupon already exists. Code: {}", normalizedCode);
             throw new CouponException(E01003);
@@ -49,7 +53,7 @@ public class CouponService {
             log.info("Created coupon: code={}, country={}, maxUsages={}", savedCoupon.getCode(), savedCoupon.getCountry(), savedCoupon.getMaxUsages());
             return CouponMapper.toCreateCouponResponse(savedCoupon);
         } catch (DataIntegrityViolationException ex) {
-            log.warn("Concurrent duplicate coupon code: code={}", normalizedCode);
+            log.warn("Duplicate coupon creation attempt: code={}", normalizedCode);
             throw new CouponException(E01003);
         }
     }
@@ -59,25 +63,21 @@ public class CouponService {
         String normalizedCode = CouponMapper.normalizeCode(request.code());
         String userId = request.userId();
 
-        if (couponUsageRepository.existsByCouponCodeAndUserId(normalizedCode, userId)) {
-            log.warn("User '{}' has already used coupon: {}", userId, normalizedCode);
-            throw new CouponException(E01001);
-        }
-
-        CouponEntity coupon = couponRepository.findByCodeWithLock(normalizedCode)
+        CouponEntity coupon = couponRepository.findByCode(normalizedCode)
                                               .orElseThrow(() -> {
                                                   log.warn("Coupon not found: code={}", normalizedCode);
                                                   return new CouponException(E01000);
                                               });
 
-        if (coupon.isExhausted()) {
-            log.warn("Coupon exhausted: code={}", normalizedCode);
-            throw new CouponException(E01002);
-        }
-
         if (!coupon.isAvailableIn(userCountry)) {
             log.warn("Coupon not available in country '{}', required: {}", userCountry, coupon.getCountry());
             throw new CouponException(E01004);
+        }
+
+        int updated = couponRepository.incrementUsageIfAvailable(normalizedCode);
+        if (updated == 0) {
+            log.warn("Coupon exhausted: code={}", normalizedCode);
+            throw new CouponException(E01002);
         }
 
         try {
@@ -87,16 +87,7 @@ public class CouponService {
             throw new CouponException(E01001);
         }
 
-        coupon.incrementCurrentUsages();
-
-        try {
-            couponRepository.saveAndFlush(coupon);
-        } catch (DataIntegrityViolationException ex) {
-            log.warn("Usage limit constraint violated on concurrent increment: code={}", normalizedCode);
-            throw new CouponException(E01002);
-        }
-
-        log.info("Coupon '{}' used by '{}' ({}/{})", normalizedCode, userId, coupon.getCurrentUsages(), coupon.getMaxUsages());
+        log.info("Coupon '{}' used by '{}'", normalizedCode, userId);
         return new UseCouponResponse(normalizedCode, userId, COUPON_APPLIED_MESSAGE);
     }
 }

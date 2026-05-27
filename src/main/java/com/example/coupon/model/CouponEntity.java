@@ -42,15 +42,7 @@ public class CouponEntity extends BaseEntity {
         this.uuid = UUID.randomUUID();
     }
 
-    public boolean isExhausted() {
-        return currentUsages >= maxUsages;
-    }
-
     public boolean isAvailableIn(CountryCode userCountry) {
         return country == userCountry;
-    }
-
-    public void incrementCurrentUsages() {
-        this.currentUsages++;
     }
 }

@@ -49,4 +49,4 @@ geo-location:
 
 logging:
   level:
-    com.example.coupon: DEBUG
+    com.example.coupon: INFO
