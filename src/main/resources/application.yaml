@@ -1,3 +1,52 @@
 spring:
   application:
     name: coupon-service
+
+  web:
+    locale: en
+    locale-resolver: fixed
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/coupon_db
+    username: coupon_user
+    password: coupon_password
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      repositories:
+        enabled: false
+
+  flyway:
+    locations:
+      - classpath:db/migration/v1
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+http:
+  client:
+    connect-timeout: 2s
+    read-timeout: 5s
+
+geo-location:
+  url: http://ip-api.com/json
+  cache-ttl: 24H
+  # Override country for local/private IPs (useful in dev/test). Leave empty to reject private IPs.
+  private-ip-fallback-country: PL
+
+logging:
+  level:
+    com.example.coupon: DEBUG
