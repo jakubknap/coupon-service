@@ -20,13 +20,13 @@ public class BusinessExceptionHandler {
     public ResponseEntity<ErrorResponse> handleException(CouponException ex) {
         ErrorResponse errorResponse = new ErrorResponse(ex.getErrorCode());
         log.warn("Coupon business error: code={} message={} traceId={}", ex.getErrorCode().getCode(), ex.getMessage(), errorResponse.getTraceId());
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler(GeoLocationException.class)
     public ResponseEntity<ErrorResponse> handleException(GeoLocationException ex) {
         ErrorResponse errorResponse = new ErrorResponse(ex.getErrorCode());
         log.warn("Geo-location error: code={} message={} traceId={}", ex.getErrorCode().getCode(), ex.getMessage(), errorResponse.getTraceId());
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 }

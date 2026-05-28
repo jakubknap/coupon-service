@@ -1,7 +1,7 @@
 package com.example.coupon.geolocation.ipapi;
 
 import com.example.coupon.exception.domain.GeoLocationException;
-import com.example.coupon.geolocation.GeoLocationPort;
+import com.example.coupon.geolocation.GeoLocationProvider;
 import com.example.coupon.geolocation.properties.GeoLocationProperties;
 import com.neovisionaries.i18n.CountryCode;
 import lombok.RequiredArgsConstructor;
@@ -20,19 +20,16 @@ import static com.neovisionaries.i18n.CountryCode.UNDEFINED;
 import static java.util.Objects.isNull;
 
 /**
- * Geo-location adapter backed by <a href="http://ip-api.com">ip-api.com</a>.
- *
- * <p>Can be replaced by another provider by implementing {@link GeoLocationPort}
- * and swapping this bean.
+ * {@link GeoLocationProvider} backed by <a href="http://ip-api.com">ip-api.com</a>.
  *
  * <h3>Private / loopback IP handling</h3>
  * Falls back to a configurable country code ({@code geo-location.private-ip-fallback-country}).
- * If no fallback is configured, throws {@link GeoLocationException}.
+ * If no fallback is configured, throws {@link GeoLocationException} with code E02001.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class IpApiGeoLocationClient {
+public class IpApiGeoLocationClient implements GeoLocationProvider {
 
     private static final String FIELDS_PARAM = "status,message,countryCode";
 

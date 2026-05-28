@@ -1,6 +1,5 @@
 package com.example.coupon.geolocation;
 
-import com.example.coupon.geolocation.ipapi.IpApiGeoLocationClient;
 import com.example.coupon.geolocation.properties.GeoLocationProperties;
 import com.neovisionaries.i18n.CountryCode;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +16,7 @@ public class CachingGeoLocationService implements GeoLocationPort {
 
     private static final String CACHE_KEY_PREFIX = "geo:country:";
 
-    private final IpApiGeoLocationClient geoLocationClient;
+    private final GeoLocationProvider geoLocationProvider;
     private final StringRedisTemplate redisTemplate;
     private final GeoLocationProperties geoLocationProperties;
 
@@ -30,7 +29,7 @@ public class CachingGeoLocationService implements GeoLocationPort {
             return CountryCode.valueOf(cached);
         }
 
-        CountryCode countryCode = geoLocationClient.resolveCountryCode(ipAddress);
+        CountryCode countryCode = geoLocationProvider.resolveCountryCode(ipAddress);
 
         writeToCache(ipAddress, countryCode);
 

@@ -44,9 +44,3 @@ http:
 geo-location:
   url: http://ip-api.com/json
   cache-ttl: 24H
-  # Override country for local/private IPs (useful in dev/test). Leave empty to reject private IPs.
-  private-ip-fallback-country: PL
-
-logging:
-  level:
-    com.example.coupon: INFO

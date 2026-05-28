@@ -29,6 +29,7 @@ import static com.example.coupon.exception.response.code.CouponResponseCode.E010
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -160,6 +161,24 @@ class CouponServiceTest {
     void useCoupon_alreadyUsedByUser_throwsCouponException() {
         // given
         when(couponRepository.findByCode(COUPON_CODE)).thenReturn(Optional.of(coupon));
+        when(couponUsageRepository.existsByCouponAndUserId(coupon, USER_ID)).thenReturn(true);
+
+        // when / then
+        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+                .isInstanceOf(CouponException.class)
+                .extracting(ex -> ((CouponException) ex).getErrorCode())
+                .isEqualTo(E01001);
+
+        verify(couponRepository).findByCode(COUPON_CODE);
+        verify(couponRepository, never()).incrementUsageIfAvailable(any());
+        verify(couponUsageRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void useCoupon_alreadyUsedByUser_concurrentDuplicate_throwsCouponException() {
+        // given
+        when(couponRepository.findByCode(COUPON_CODE)).thenReturn(Optional.of(coupon));
+        when(couponUsageRepository.existsByCouponAndUserId(coupon, USER_ID)).thenReturn(false);
         when(couponRepository.incrementUsageIfAvailable(COUPON_CODE)).thenReturn(1);
         when(couponUsageRepository.saveAndFlush(any(CouponUsageEntity.class))).thenThrow(DataIntegrityViolationException.class);
 
@@ -172,5 +191,21 @@ class CouponServiceTest {
         verify(couponRepository).findByCode(COUPON_CODE);
         verify(couponRepository).incrementUsageIfAvailable(COUPON_CODE);
         verify(couponUsageRepository).saveAndFlush(any(CouponUsageEntity.class));
+    }
+
+    @Test
+    void useCoupon_alreadyUsedAndExhausted_returnsAlreadyUsedNotExhausted() {
+        // given — user already used the coupon and it's now exhausted
+        // expected: E01001 (already used) takes priority over E01002 (exhausted)
+        when(couponRepository.findByCode(COUPON_CODE)).thenReturn(Optional.of(coupon));
+        when(couponUsageRepository.existsByCouponAndUserId(coupon, USER_ID)).thenReturn(true);
+
+        // when / then
+        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+                .isInstanceOf(CouponException.class)
+                .extracting(ex -> ((CouponException) ex).getErrorCode())
+                .isEqualTo(E01001);
+
+        verify(couponRepository, never()).incrementUsageIfAvailable(any());
     }
 }

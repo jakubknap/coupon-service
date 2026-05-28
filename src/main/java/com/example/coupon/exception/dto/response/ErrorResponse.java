@@ -65,7 +65,7 @@ public class ErrorResponse {
         this.fieldErrors = fieldErrors;
     }
 
-    public ResponseEntity<ErrorResponse> get() {
+    public ResponseEntity<ErrorResponse> toResponseEntity() {
         return new ResponseEntity<>(this, this.httpStatus);
     }
 }

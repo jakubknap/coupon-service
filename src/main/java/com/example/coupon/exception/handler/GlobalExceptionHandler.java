@@ -30,7 +30,7 @@ public class GlobalExceptionHandler {
         Set<FieldError> errors = mapBindingResult(ex.getBindingResult());
         ErrorResponse errorResponse = new ErrorResponse(E00000, errors);
         log.warn("Validation error: traceId={} fields={}", errorResponse.getTraceId(), errors);
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler(ValidationException.class)
@@ -38,21 +38,21 @@ public class GlobalExceptionHandler {
         Set<FieldError> errors = ex.getErrors();
         ErrorResponse errorResponse = new ErrorResponse(E00000, errors);
         log.warn("Custom validation error: traceId={} fields={}", errorResponse.getTraceId(), errors);
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleException(HttpMessageNotReadableException ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00000);
         log.warn("Unreadable request body: traceId={} message={}", errorResponse.getTraceId(), ex.getMessage());
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleException(HttpRequestMethodNotSupportedException ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00000, "Unsupported request method");
         log.warn("Unsupported HTTP method: traceId={} method={}", errorResponse.getTraceId(), ex.getMethod());
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler({
@@ -64,13 +64,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handle(Exception ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00000);
         log.warn("Web layer error: traceId={} type={}", errorResponse.getTraceId(), ex.getClass().getSimpleName());
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00003);
         log.error("Unexpected exception: traceId={}", errorResponse.getTraceId(), ex);
-        return errorResponse.get();
+        return errorResponse.toResponseEntity();
     }
 }

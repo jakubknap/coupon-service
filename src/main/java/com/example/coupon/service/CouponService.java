@@ -74,6 +74,11 @@ public class CouponService {
             throw new CouponException(E01004);
         }
 
+        if (couponUsageRepository.existsByCouponAndUserId(coupon, userId)) {
+            log.warn("Coupon already used: code={} userId={}", normalizedCode, userId);
+            throw new CouponException(E01001);
+        }
+
         int updated = couponRepository.incrementUsageIfAvailable(normalizedCode);
         if (updated == 0) {
             log.warn("Coupon exhausted: code={}", normalizedCode);

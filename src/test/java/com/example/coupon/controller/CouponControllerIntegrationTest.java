@@ -165,6 +165,20 @@ class CouponControllerIntegrationTest {
     }
 
     @Test
+    void createCoupon_undefinedCountry_returns400() {
+        // given — CountryCode.UNDEFINED is a valid enum value but not a real country
+        ErrorResponseTestDto expectedErrorResponse = ErrorResponseTestDto.of(E00000, Set.of(new FieldError("country", "must be a valid ISO 3166-1 alpha-2 country code")));
+
+        // when / then
+        restTestClient.post()
+                      .uri(COUPONS_URI)
+                      .body(createRequest(COUPON_CODE, MAX_USAGES, CountryCode.UNDEFINED))
+                      .exchange()
+                      .expectStatus().isBadRequest()
+                      .expectBody(ErrorResponseTestDto.class).isEqualTo(expectedErrorResponse);
+    }
+
+    @Test
     void useCoupon_validRequest_returns200() {
         // given
         createCoupon(COUPON_CODE, MAX_USAGES);

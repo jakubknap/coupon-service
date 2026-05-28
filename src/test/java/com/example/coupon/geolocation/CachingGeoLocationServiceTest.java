@@ -1,7 +1,6 @@
 package com.example.coupon.geolocation;
 
 import com.example.coupon.exception.domain.GeoLocationException;
-import com.example.coupon.geolocation.ipapi.IpApiGeoLocationClient;
 import com.example.coupon.geolocation.properties.GeoLocationProperties;
 import com.neovisionaries.i18n.CountryCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,7 +40,7 @@ class CachingGeoLocationServiceTest {
     private GeoLocationProperties properties;
 
     @Mock
-    private IpApiGeoLocationClient geoLocationClient;
+    private GeoLocationProvider geoLocationProvider;
 
     @InjectMocks
     private CachingGeoLocationService service;
@@ -61,14 +60,14 @@ class CachingGeoLocationServiceTest {
 
         // then
         assertThat(result).isEqualTo(CountryCode.PL);
-        verifyNoInteractions(geoLocationClient);
+        verifyNoInteractions(geoLocationProvider);
     }
 
     @Test
     void getCountryCode_cacheMiss_callsClientAndWritesToCache() {
         // given
         when(valueOperations.get(CACHE_KEY)).thenReturn(null);
-        when(geoLocationClient.resolveCountryCode(IP)).thenReturn(CountryCode.PL);
+        when(geoLocationProvider.resolveCountryCode(IP)).thenReturn(CountryCode.PL);
         when(properties.getCacheTtl()).thenReturn(Duration.ofHours(1));
 
         // when
@@ -76,7 +75,7 @@ class CachingGeoLocationServiceTest {
 
         // then
         assertThat(result).isEqualTo(CountryCode.PL);
-        verify(geoLocationClient).resolveCountryCode(IP);
+        verify(geoLocationProvider).resolveCountryCode(IP);
         verify(valueOperations).set(CACHE_KEY, "PL", Duration.ofHours(1));
     }
 
@@ -84,7 +83,7 @@ class CachingGeoLocationServiceTest {
     void getCountryCode_redisReadFails_fallsBackToClient() {
         // given
         when(valueOperations.get(anyString())).thenThrow(new RuntimeException("Redis down"));
-        when(geoLocationClient.resolveCountryCode(IP)).thenReturn(CountryCode.PL);
+        when(geoLocationProvider.resolveCountryCode(IP)).thenReturn(CountryCode.PL);
 
         // when
         CountryCode result = service.getCountryCode(IP);
@@ -97,7 +96,7 @@ class CachingGeoLocationServiceTest {
     void getCountryCode_redisWriteFails_stillReturnsCountryCode() {
         // given
         when(valueOperations.get(anyString())).thenReturn(null);
-        when(geoLocationClient.resolveCountryCode(anyString())).thenReturn(CountryCode.PL);
+        when(geoLocationProvider.resolveCountryCode(anyString())).thenReturn(CountryCode.PL);
         doThrow(new RuntimeException("Redis down")).when(valueOperations)
                                                    .set(anyString(), anyString(), any(Duration.class));
 
@@ -112,7 +111,7 @@ class CachingGeoLocationServiceTest {
     void getCountryCode_clientThrows_propagatesException() {
         // given
         when(valueOperations.get(anyString())).thenReturn(null);
-        when(geoLocationClient.resolveCountryCode(IP)).thenThrow(new GeoLocationException(E02000));
+        when(geoLocationProvider.resolveCountryCode(IP)).thenThrow(new GeoLocationException(E02000));
 
         // when / then
         assertThatThrownBy(() -> service.getCountryCode(IP)).isInstanceOf(GeoLocationException.class);
