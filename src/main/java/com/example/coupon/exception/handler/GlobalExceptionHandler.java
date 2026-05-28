@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleException(MethodArgumentNotValidException ex) {
         Set<FieldError> errors = mapBindingResult(ex.getBindingResult());
         ErrorResponse errorResponse = new ErrorResponse(E00000, errors);
-        log.warn("Validation error: traceId={} fields={}", errorResponse.getTraceId(), errors);
+        log.warn("Validation error: traceId={} message={} fields={}", errorResponse.getTraceId(), ex.getMessage(), errors);
         return errorResponse.toResponseEntity();
     }
 
@@ -37,7 +37,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleException(ValidationException ex) {
         Set<FieldError> errors = ex.getErrors();
         ErrorResponse errorResponse = new ErrorResponse(E00000, errors);
-        log.warn("Custom validation error: traceId={} fields={}", errorResponse.getTraceId(), errors);
+        log.warn("Custom validation error: traceId={} message={} fields={}", errorResponse.getTraceId(), ex.getMessage(), errors);
         return errorResponse.toResponseEntity();
     }
 
@@ -51,26 +51,32 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleException(HttpRequestMethodNotSupportedException ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00000, "Unsupported request method");
-        log.warn("Unsupported HTTP method: traceId={} method={}", errorResponse.getTraceId(), ex.getMethod());
+        log.warn("Unsupported HTTP method: traceId={} method={} message={}", errorResponse.getTraceId(), ex.getMethod(), ex.getMessage());
         return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler({
             MissingPathVariableException.class,
             MethodArgumentTypeMismatchException.class,
-            NoResourceFoundException.class,
             HttpMessageConversionException.class
     })
     public ResponseEntity<ErrorResponse> handle(Exception ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00000);
-        log.warn("Web layer error: traceId={} type={}", errorResponse.getTraceId(), ex.getClass().getSimpleName());
+        log.warn("Web layer error: traceId={} type={} message={}", errorResponse.getTraceId(), ex.getClass().getSimpleName(), ex.getMessage());
+        return errorResponse.toResponseEntity();
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handle(NoResourceFoundException ex) {
+        ErrorResponse errorResponse = new ErrorResponse(E00000);
+        log.debug("Resource not found: traceId={} path={} message={}", errorResponse.getTraceId(), ex.getResourcePath(), ex.getMessage());
         return errorResponse.toResponseEntity();
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleException(Exception ex) {
         ErrorResponse errorResponse = new ErrorResponse(E00003);
-        log.error("Unexpected exception: traceId={}", errorResponse.getTraceId(), ex);
+        log.error("Unexpected exception: traceId={} message={}", errorResponse.getTraceId(), ex.getMessage(), ex);
         return errorResponse.toResponseEntity();
     }
 }
