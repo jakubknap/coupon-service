@@ -1,8 +1,6 @@
 package com.example.coupon.service;
 
-import com.example.coupon.dto.request.CreateCouponRequest;
 import com.example.coupon.dto.request.UseCouponRequest;
-import com.example.coupon.dto.response.CreateCouponResponse;
 import com.example.coupon.dto.response.UseCouponResponse;
 import com.example.coupon.exception.domain.CouponException;
 import com.example.coupon.model.CouponEntity;
@@ -24,7 +22,6 @@ import java.util.Optional;
 import static com.example.coupon.exception.response.code.CouponResponseCode.E01000;
 import static com.example.coupon.exception.response.code.CouponResponseCode.E01001;
 import static com.example.coupon.exception.response.code.CouponResponseCode.E01002;
-import static com.example.coupon.exception.response.code.CouponResponseCode.E01003;
 import static com.example.coupon.exception.response.code.CouponResponseCode.E01004;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,7 +31,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class CouponServiceTest {
+class UseCouponServiceTest {
 
     private static final String COUPON_CODE = "WIOSNA";
     private static final String USER_ID = "user-1";
@@ -48,7 +45,7 @@ class CouponServiceTest {
     private CouponUsageRepository couponUsageRepository;
 
     @InjectMocks
-    private CouponService couponService;
+    private UseCouponService useCouponService;
 
     private CouponEntity coupon;
 
@@ -59,35 +56,6 @@ class CouponServiceTest {
     }
 
     @Test
-    void createCoupon_validRequest_normalizesCodeAndPersists() {
-        // given
-        CreateCouponRequest request = new CreateCouponRequest("wiosna", COUNTRY_PL, MAX_USAGES);
-        when(couponRepository.saveAndFlush(any(CouponEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-
-        // when
-        CreateCouponResponse response = couponService.createCoupon(request);
-
-        // then
-        assertThat(response.code()).isEqualTo(COUPON_CODE);
-        assertThat(response.country()).isEqualTo(COUNTRY_PL);
-        assertThat(response.maxUsages()).isEqualTo(MAX_USAGES);
-        verify(couponRepository).saveAndFlush(any(CouponEntity.class));
-    }
-
-    @Test
-    void createCoupon_duplicateCode_throwsCouponException() {
-        // given
-        CreateCouponRequest request = new CreateCouponRequest(COUPON_CODE, COUNTRY_PL, MAX_USAGES);
-        when(couponRepository.existsByCode(COUPON_CODE)).thenReturn(true);
-
-        // when / then
-        assertThatThrownBy(() -> couponService.createCoupon(request))
-                .isInstanceOf(CouponException.class)
-                .extracting(ex -> ((CouponException) ex).getErrorCode())
-                .isEqualTo(E01003);
-    }
-
-    @Test
     void useCoupon_validRequest_incrementsUsageAndReturnsResponse() {
         // given
         when(couponRepository.findByCode(COUPON_CODE)).thenReturn(Optional.of(coupon));
@@ -95,7 +63,7 @@ class CouponServiceTest {
         when(couponRepository.incrementUsageIfAvailable(COUPON_CODE)).thenReturn(1);
 
         // when
-        UseCouponResponse response = couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL);
+        UseCouponResponse response = useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL);
 
         // then
         assertThat(response.code()).isEqualTo(COUPON_CODE);
@@ -112,7 +80,7 @@ class CouponServiceTest {
         when(couponRepository.incrementUsageIfAvailable(COUPON_CODE)).thenReturn(1);
 
         // when
-        UseCouponResponse response = couponService.useCoupon(new UseCouponRequest("wiosna", USER_ID), COUNTRY_PL);
+        UseCouponResponse response = useCouponService.useCoupon(new UseCouponRequest("wiosna", USER_ID), COUNTRY_PL);
 
         // then
         assertThat(response.code()).isEqualTo(COUPON_CODE);
@@ -125,7 +93,7 @@ class CouponServiceTest {
         when(couponRepository.findByCode(COUPON_CODE)).thenReturn(Optional.empty());
 
         // when / then
-        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+        assertThatThrownBy(() -> useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
                 .isInstanceOf(CouponException.class)
                 .extracting(ex -> ((CouponException) ex).getErrorCode())
                 .isEqualTo(E01000);
@@ -137,7 +105,7 @@ class CouponServiceTest {
         when(couponRepository.findByCode(COUPON_CODE)).thenReturn(Optional.of(coupon));
 
         // when / then
-        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), CountryCode.DE))
+        assertThatThrownBy(() -> useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), CountryCode.DE))
                 .isInstanceOf(CouponException.class)
                 .extracting(ex -> ((CouponException) ex).getErrorCode())
                 .isEqualTo(E01004);
@@ -151,7 +119,7 @@ class CouponServiceTest {
         when(couponRepository.incrementUsageIfAvailable(COUPON_CODE)).thenReturn(0);
 
         // when / then
-        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+        assertThatThrownBy(() -> useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
                 .isInstanceOf(CouponException.class)
                 .extracting(ex -> ((CouponException) ex).getErrorCode())
                 .isEqualTo(E01002);
@@ -164,7 +132,7 @@ class CouponServiceTest {
         when(couponUsageRepository.existsByCouponAndUserId(coupon, USER_ID)).thenReturn(true);
 
         // when / then
-        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+        assertThatThrownBy(() -> useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
                 .isInstanceOf(CouponException.class)
                 .extracting(ex -> ((CouponException) ex).getErrorCode())
                 .isEqualTo(E01001);
@@ -183,7 +151,7 @@ class CouponServiceTest {
         when(couponUsageRepository.saveAndFlush(any(CouponUsageEntity.class))).thenThrow(DataIntegrityViolationException.class);
 
         // when / then
-        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+        assertThatThrownBy(() -> useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
                 .isInstanceOf(CouponException.class)
                 .extracting(ex -> ((CouponException) ex).getErrorCode())
                 .isEqualTo(E01001);
@@ -201,7 +169,7 @@ class CouponServiceTest {
         when(couponUsageRepository.existsByCouponAndUserId(coupon, USER_ID)).thenReturn(true);
 
         // when / then
-        assertThatThrownBy(() -> couponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
+        assertThatThrownBy(() -> useCouponService.useCoupon(new UseCouponRequest(COUPON_CODE, USER_ID), COUNTRY_PL))
                 .isInstanceOf(CouponException.class)
                 .extracting(ex -> ((CouponException) ex).getErrorCode())
                 .isEqualTo(E01001);

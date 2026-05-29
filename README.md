@@ -326,7 +326,8 @@ Run the full test suite:
 
 | Test class                        | Type                         | What it covers                                                                                                                                                                  |
 |-----------------------------------|------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `CouponServiceTest`               | Unit (Mockito)               | All business rules, error code priorities, concurrent duplicate insertion handling                                                                                              |
+| `CreateCouponServiceTest`         | Unit (Mockito)               | Coupon creation flow, duplicate handling, normalization                                                                                                                         |
+| `UseCouponServiceTest`            | Unit (Mockito)               | Redemption flow, concurrency protection, business rule priorities                                                                                                               |
 | `CachingGeoLocationServiceTest`   | Unit (Mockito)               | Cache hit/miss, Redis read failure fallback, Redis write failure tolerance                                                                                                      |
 | `IpApiGeoLocationClientTest`      | Integration (WireMock)       | Success response, fail status, empty body, missing country code, timeout, malformed JSON, server error                                                                          |
 | `IpUtilTest`                      | Unit                         | `X-Forwarded-For` parsing (multi-IP, trimming, `unknown`), `X-Real-IP` fallback, `RemoteAddr` fallback, private IP classification (loopback, RFC-1918 ranges, link-local, IPv6) |
@@ -385,21 +386,15 @@ Database-level constraints act as the ultimate safety net, independent of applic
 
 ```java
 // Fast-fail for the common case - clean business flow, good log message
-if(couponRepository.existsByCode(normalizedCode)){
-        throw new
-
-CouponException(E01003);
+if (couponRepository.existsByCode(normalizedCode)) {
+        throw new CouponException(E01003);
 }
-        try{
-        couponRepository.
 
-saveAndFlush(coupon);
-}catch(
-DataIntegrityViolationException ex){
-        // Concurrent duplicate - the DB constraint caught what the pre-check missed
-        throw new
-
-CouponException(E01003);
+try {
+    couponRepository.saveAndFlush(coupon);
+} catch (DataIntegrityViolationException ex) {
+    // Concurrent duplicate - the DB constraint caught what the pre-check missed
+    throw new CouponException(E01003);
 }
 ```
 
@@ -438,22 +433,12 @@ Blank, null, and `unknown` values are treated as absent. The implementation hand
 Codes are normalized to UPPERCASE immediately on input (both creation and redemption). The database `CHECK (code = upper(code))` constraint enforces this at the storage level - it
 is impossible to store mixed-case codes even through direct DB access.
 
-### 7. Transaction timeout on redemption
-
-```java
-
-@Transactional(timeout = 5)
-public UseCouponResponse useCoupon(...) { ...}
-```
-
-Prevents long-held row-level locks from accumulating under high concurrency or slow queries, which would cause connection pool starvation.
-
-### 8. OpenAPI contract separated from implementation
+### 7. OpenAPI contract separated from implementation
 
 `CouponApi` is a pure interface that carries all Swagger/OpenAPI annotations. `CouponController` implements it and contains only routing and wiring. This keeps the controller
 readable and makes it trivial to see which annotations come from the framework vs. the documentation contract.
 
-### 9. Structured, typed error codes
+### 8. Structured, typed error codes
 
 `ResponseCode` is an interface implemented by three enums:
 

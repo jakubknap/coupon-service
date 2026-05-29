@@ -6,7 +6,8 @@ import com.example.coupon.dto.request.UseCouponRequest;
 import com.example.coupon.dto.response.CreateCouponResponse;
 import com.example.coupon.dto.response.UseCouponResponse;
 import com.example.coupon.geolocation.GeoLocationPort;
-import com.example.coupon.service.CouponService;
+import com.example.coupon.service.CreateCouponService;
+import com.example.coupon.service.UseCouponService;
 import com.neovisionaries.i18n.CountryCode;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,13 +31,14 @@ import static com.example.coupon.util.IpUtil.extractClientIp;
 @Tag(name = "Coupons", description = "Discount coupon management")
 public class CouponController implements CouponApi {
 
-    private final CouponService couponService;
+    private final CreateCouponService createCouponService;
     private final GeoLocationPort geoLocationPort;
+    private final UseCouponService useCouponService;
 
     @PostMapping
     public ResponseEntity<CreateCouponResponse> createCoupon(@Valid @RequestBody CreateCouponRequest request) {
         log.info("Creating coupon: code={}, country={}, maxUsages={}", request.code(), request.country(), request.maxUsages());
-        CreateCouponResponse response = couponService.createCoupon(request);
+        CreateCouponResponse response = createCouponService.createCoupon(request);
         return ResponseEntity.created(URI.create("/api/v1/coupons/" + response.uuid()))
                              .body(response);
     }
@@ -46,7 +48,7 @@ public class CouponController implements CouponApi {
         log.info("Redeeming coupon: code={}, userId={}", request.code(), request.userId());
         String clientIp = extractClientIp(httpRequest);
         CountryCode userCountry = geoLocationPort.getCountryCode(clientIp);
-        UseCouponResponse response = couponService.useCoupon(request, userCountry);
+        UseCouponResponse response = useCouponService.useCoupon(request, userCountry);
         return ResponseEntity.ok(response);
     }
 }
