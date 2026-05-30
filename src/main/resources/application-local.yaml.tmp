@@ -1,6 +1,0 @@
-geo-location:
-  private-ip-fallback-country: PL  # if not set - private/loopback IPs return 422
-
-logging:
-  level:
-    com.example.coupon: DEBUG
