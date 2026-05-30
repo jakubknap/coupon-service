@@ -25,26 +25,29 @@ REST service for managing discount coupons with country-based restrictions, per-
 
 - Docker and Docker Compose
 
+### Step 1 - create `.env`
+
+The repository contains only `.env.example`. Copy it before running anything:
+
+```bash
+cp .env.example .env
+```
+
+The default values work out of the box for local development. Edit the file if you need different credentials.
+
 ### Full stack with Docker Compose
 
 ```bash
 docker compose up --build
 ```
 
-Docker Compose automatically reads `.env` from the project root. The file is included in the repository - no additional setup required. This starts PostgreSQL, Redis, and the
-application. The service is available at `http://localhost:8080`.
+Docker Compose automatically reads `.env` from the project root. This starts PostgreSQL, Redis, and the application. The service is available at `http://localhost:8080`.
 
 > The `local` Spring profile is active in Compose, which maps private/loopback IPs to `PL` - useful for testing locally without a real public IP.
 
 ### Local development (IDE or Maven)
 
-Copy the example env file and adjust values if needed:
-
-```bash
-cp .env.example .env
-```
-
-Start the infrastructure:
+After copying `.env` (see above), start the infrastructure:
 
 ```bash
 docker compose up postgres redis
