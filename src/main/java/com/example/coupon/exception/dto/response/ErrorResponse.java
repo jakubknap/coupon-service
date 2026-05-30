@@ -20,7 +20,7 @@ import static java.util.UUID.randomUUID;
 @Schema(description = "Error response body")
 public class ErrorResponse {
 
-    @Schema(description = "HTTP status", example = "NOT_FOUND")
+    @Schema(description = "HTTP status", example = "404 NOT_FOUND")
     private final HttpStatus httpStatus;
 
     @Schema(description = "Error code", example = "E00006")

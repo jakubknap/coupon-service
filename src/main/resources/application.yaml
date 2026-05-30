@@ -7,9 +7,9 @@ spring:
     locale-resolver: fixed
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/coupon_db
-    username: coupon_user
-    password: coupon_password
+    url: jdbc:postgresql://localhost:5432/${DB_NAME:coupon_db}
+    username: ${DB_USER:coupon_user}
+    password: ${DB_PASSWORD:coupon_password}
 
   jpa:
     hibernate:

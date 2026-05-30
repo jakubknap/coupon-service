@@ -6,16 +6,100 @@ REST service for managing discount coupons with country-based restrictions, per-
 
 ## Table of Contents
 
+- [Running the Application](#running-the-application)
+- [Configuration](#configuration)
 - [Overview](#overview)
 - [Tech Stack](#tech-stack)
 - [Architecture](#architecture)
 - [API Reference](#api-reference)
 - [Error Codes](#error-codes)
-- [Running the Application](#running-the-application)
-- [Configuration](#configuration)
 - [Testing](#testing)
 - [Key Design Decisions](#key-design-decisions)
 - [Scalability Considerations](#scalability-considerations)
+
+---
+
+## Running the Application
+
+### Prerequisites
+
+- Docker and Docker Compose
+
+### Full stack with Docker Compose
+
+```bash
+docker compose up --build
+```
+
+Docker Compose automatically reads `.env` from the project root. The file is included in the repository - no additional setup required. This starts PostgreSQL, Redis, and the
+application. The service is available at `http://localhost:8080`.
+
+> The `local` Spring profile is active in Compose, which maps private/loopback IPs to `PL` - useful for testing locally without a real public IP.
+
+### Local development (IDE or Maven)
+
+Copy the example env file and adjust values if needed:
+
+```bash
+cp .env.example .env
+```
+
+Start the infrastructure:
+
+```bash
+docker compose up postgres redis
+```
+
+Export the variables from `.env` into your shell (or configure your IDE to load them), then run the application with the `local` profile:
+
+```bash
+# Linux / macOS
+export $(grep -v '^#' .env | xargs)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+
+# Windows PowerShell
+Get-Content .env | Where-Object { $_ -notmatch '^#' -and $_ -ne '' } | ForEach-Object { $parts = $_ -split '=', 2; [System.Environment]::SetEnvironmentVariable($parts[0], $parts[1], 'Process') }
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"
+```
+
+> IntelliJ IDEA: add the `.env` file in **Run Configuration → Environment variables → Load variables from file** (supported natively since 2023.1).
+
+### Building the JAR
+
+```bash
+./mvnw package -DskipTests
+java -jar target/coupon-service-1.0.0.jar
+```
+
+### Useful endpoints
+
+| URL                                     | Description                   |
+|-----------------------------------------|-------------------------------|
+| `http://localhost:8080/swagger-ui.html` | Interactive API documentation |
+| `http://localhost:8080/actuator/health` | Health check                  |
+
+---
+
+## Configuration
+
+The project uses a `.env` file for environment-specific configuration. `.env.example` is tracked in git as a reference template; `.env` is gitignored.
+
+| Variable                 | Default           | Description                                                         |
+|--------------------------|-------------------|---------------------------------------------------------------------|
+| `DB_NAME`                | `coupon_db`       | PostgreSQL database name                                            |
+| `DB_USER`                | `coupon_user`     | PostgreSQL username                                                 |
+| `DB_PASSWORD`            | `coupon_password` | PostgreSQL password                                                 |
+| `SPRING_PROFILES_ACTIVE` | `local`           | Active Spring profile (`local` enables private-IP fallback to `PL`) |
+
+**Docker Compose** reads `.env` automatically and injects the variables into all services.
+
+**Local / IDE runs** require the variables to be exported to the shell or loaded via IDE tooling (see above). The `application.yaml` defaults match the values in `.env.example`, so
+a plain `./mvnw spring-boot:run` against a locally running Postgres also works without any extra steps.
+
+All properties can additionally be overridden at runtime via environment variables using Spring's relaxed binding convention (e.g., `SPRING_DATASOURCE_PASSWORD`).
+
+The `private-ip-fallback-country` property is intentionally absent from the default `application.yaml`. It is only set in `application-local.yaml` (activated by the `local`
+profile). In production, requests from private IPs fail with `E02001`, ensuring no silent misconfiguration sneaks through.
 
 ---
 
@@ -105,7 +189,7 @@ All errors are returned in a uniform `ErrorResponse` structure:
 
 ```json
 {
-  "httpStatus": "NOT_FOUND",
+  "httpStatus": "404 NOT_FOUND",
   "errorCode": "E01000",
   "message": "Coupon not found",
   "timestamp": "2026-05-28T10:00:00.000Z",
@@ -233,84 +317,6 @@ The caller's country is resolved from the IP address of the HTTP request (`X-For
 |----------|------|---------------------------------------------------------------------------|
 | `E02000` | 503  | Geo-location service unavailable                                          |
 | `E02001` | 422  | Cannot resolve country for a private/loopback IP (no fallback configured) |
-
----
-
-## Running the Application
-
-### Prerequisites
-
-- Docker and Docker Compose
-
-### Full stack with Docker Compose
-
-```bash
-docker compose up --build
-```
-
-This starts PostgreSQL, Redis, and the application. The service is available at `http://localhost:8080`.
-
-> The `local` Spring profile is active in Compose, which maps private/loopback IPs to `PL` - useful for testing locally without a real public IP.
-
-### Local development (IDE or Maven)
-
-Start the infrastructure first:
-
-```bash
-docker compose up postgres redis
-```
-
-Then run the application with the `local` profile:
-
-```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
-```
-
-### Building the JAR
-
-```bash
-./mvnw package -DskipTests
-java -jar target/coupon-service-1.0.0.jar
-```
-
-### Useful endpoints
-
-| URL                                     | Description                   |
-|-----------------------------------------|-------------------------------|
-| `http://localhost:8080/swagger-ui.html` | Interactive API documentation |
-| `http://localhost:8080/actuator/health` | Health check                  |
-
----
-
-## Configuration
-
-All properties can be overridden via environment variables (Spring's relaxed binding convention, e.g., `GEO_LOCATION_URL`).
-
-```yaml
-spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/coupon_db
-    username: coupon_user
-    password: coupon_password
-
-  data:
-    redis:
-      host: localhost
-      port: 6379
-
-http:
-  client:
-    connect-timeout: 2s   # connection timeout for ip-api.com calls
-    read-timeout: 5s      # read timeout for ip-api.com calls
-
-geo-location:
-  url: http://ip-api.com/json        # geo-location provider base URL
-  cache-ttl: 24H                     # Redis TTL for cached IP→country results
-  private-ip-fallback-country: PL    # (optional) country assigned to private/loopback IPs
-```
-
-The `private-ip-fallback-country` property is intentionally absent from the default `application.yaml`. It is only set in `application-local.yaml` (activated by the `local`
-profile). In production, requests from private IPs fail with `E02001`, ensuring no silent misconfiguration sneaks through.
 
 ---
 
